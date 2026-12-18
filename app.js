@@ -1,43 +1,92 @@
 const $=id=>document.getElementById(id), header=document.querySelector('header'), motion=matchMedia('(prefers-reduced-motion:reduce)')
-const stages=['Blueprint','Structure','Exterior','Interior'], offsets=[.15,.41,.63,1]
-$('timeline').innerHTML=stages.map((s,i)=>'<button aria-label="'+s+'">0'+(i+1)+' <span data-a="'+['المخطط','الهيكل','الواجهة','الداخل'][i]+'">'+s+'</span></button>').join('')
-const controls=[...$('timeline').children]
-function seek(i){scrollTo(0,offsets[i]*($('story').offsetHeight-$('hero').offsetHeight))}
-controls.forEach((btn,i)=>btn.onclick=()=>seek(i))
-$('scroll').onclick=e=>{e.preventDefault();let i=controls.findIndex(b=>b.classList.contains('active'));if(motion.matches||i===3)$('about').scrollIntoView();else seek(i+1)}
-const clamp=x=>Math.min(1,Math.max(0,x))
-function paint(){
-const h=$('hero').offsetHeight,p=motion.matches?.75:clamp(scrollY/($('story').offsetHeight-h))
-const build=clamp((p-.16)/.27),finish=clamp((p-.39)/.29),inside=clamp((p-.88)/.12)
-drawTower(p);flight(p)
-const ghost=smooth(p/.135)*(1-smooth((p-.39)/.17))
-document.getElementById("value").style.opacity=clamp((p-.54)/.08)*(1-clamp((p-.69)/.08))
-header.classList.toggle('dark',scrollY>35)
-$('photo').style.opacity=(.86-.68*clamp(p/.16)+.34*build+.48*finish)*(1-ghost)
-$('photo').style.filter='saturate('+(1-.93*build+.93*finish)+')'
-$('photo').style.maskImage='linear-gradient(155deg, black '+(44-70*clamp(p/.16)+130*finish)+'%, #0001 '+(79-70*clamp(p/.16)+130*finish)+'%)'
-$('lines').style.opacity=(1-ghost)*(.72+.28*clamp(p/.15))*(1-finish)
-$('lines').style.clipPath='inset('+(clamp(p/.15)*(1-build)*60)+'% 0 0)'
-$('draft').style.opacity=(1-.7*ghost)*(.65+.35*build)*(1-finish)
-$('hero').style.setProperty('--grid',1-finish)
-$('room').style.opacity=inside*(1-Number(fly.style.opacity||0))
-controls.forEach((b,i)=>b.classList.toggle('active',i===(p<.18?0:p<.42?1:p<.9?2:3)))
-const layers=document.querySelector('.layers'),r=layers.getBoundingClientRect(),progress=motion.matches?1:clamp((innerHeight-r.top)/(.62*innerHeight))
-layers.firstChild.style.clipPath='inset(0 '+(100-progress*100)+'% 0 0)'
-layers.lastChild.style.transform='translateY('+(motion.matches?0:50-85*progress)+'px)'
-}
-addEventListener('scroll',paint,{passive:true});addEventListener('resize',paint);motion.onchange=paint;paint()
 function menu(open){$('links').classList.toggle('open',open);$('menu').setAttribute('aria-expanded',open);$('menu').textContent=open?'×':'☰';header.classList.toggle('dark',open||scrollY>35)}
 $('menu').onclick=()=>menu(!$('links').classList.contains('open'))
 header.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)})
 onkeydown=e=>{if(e.key==='Escape')menu(false)}
 const services=[['Construction','البناء','Site preparation and structural work to approved plans.','تجهيز الموقع وتنفيذ الهيكل وفق المخططات المعتمدة.','lines'],['Finishing','التشطيبات','Flooring, joinery and lighting coordinated room by room.','تنسيق الأرضيات والنجارة والإضاءة في كل مساحة.','inside'],['Project execution','تنفيذ المشاريع','Trade scheduling, site coordination and quality checks.','جدولة الأعمال والتنسيق الميداني ومتابعة الجودة.','tower']]
 for(let [en,ar,desc,arabic,img] of services){
-document.querySelector('.cards').innerHTML+='<article><img alt="" loading="lazy" src="assets/'+img+'.webp"><h3>'+en+' · '+ar+'</h3><p>'+desc+'</p><p lang="ar">'+arabic+'</p></article>'
-document.querySelector('select').innerHTML+='<option data-a="'+ar+'">'+en+'</option>'}
-for(let [en,ar] of [['Concept & planning','الفكرة والتخطيط'],['Structural work','تنفيذ الهيكل'],['Finishing','التشطيبات'],['Handover','التسليم']])document.querySelector('ol').innerHTML+='<li>'+en+'<span>'+ar+'</span></li>'
+if($('services')) document.querySelector('.cards').innerHTML+='<article><img alt="" loading="lazy" src="assets/'+img+'.webp"><h3>'+en+' · '+ar+'</h3><p>'+desc+'</p><p lang="ar">'+arabic+'</p></article>'
+if($('contact')) document.querySelector('select').innerHTML+='<option data-a="'+ar+'">'+en+'</option>'}
+for(let [en,ar] of [['Concept & planning','الفكرة والتخطيط'],['Structural work','تنفيذ الهيكل'],['Finishing','التشطيبات'],['Handover','التسليم']])if($('process')) document.querySelector('ol').innerHTML+='<li>'+en+'<span>'+ar+'</span></li>'
 let arabic=false,interior=false
-function view(){$('projects').style.setProperty('--bg','url(assets/'+(interior?'inside':'tower')+'.webp)');$('view').textContent=arabic?(interior?'الواجهة الخارجية':'التصميم الداخلي'):(interior?'View Exterior':'View Interior')}
-$('view').onclick=()=>{interior=!interior;view()}
-$('lang').onclick=()=>{arabic=!arabic;document.documentElement.lang=arabic?'ar':'en';document.body.dir=arabic?'rtl':'ltr';$('lang').textContent=arabic?'English':'العربية';document.querySelectorAll('[data-a]').forEach(n=>{n.dataset.en??=n.textContent;n.textContent=arabic?n.dataset.a:n.dataset.en});view()}
-document.querySelector('form').onsubmit=async e=>{e.preventDefault();const msg=[...new FormData(e.target).values()].join('\n'),out=document.querySelector('output');try{await navigator.clipboard.writeText(msg);out.textContent=arabic?'تم النسخ':'Inquiry copied'}catch{out.textContent=(arabic?'انسخ النص يدوياً':'Copy manually')+'\n'+msg}}
+function view(){if(!$("projects"))return;$('projects').style.setProperty('--bg','url(assets/'+(interior?'inside':'tower')+'.webp)');$('view').textContent=arabic?(interior?'الواجهة الخارجية':'التصميم الداخلي'):(interior?'View Exterior':'View Interior')}
+if($('view')) $('view').onclick=()=>{interior=!interior;view()}
+$('lang').onclick=()=>{arabic=!arabic;try{localStorage.setItem("apex-lang",arabic?"ar":"en")}catch{};document.documentElement.lang=arabic?'ar':'en';document.body.dir=arabic?'rtl':'ltr';$('lang').textContent=arabic?'English':'العربية';document.querySelectorAll('[data-a]').forEach(n=>{n.dataset.en??=n.textContent;n.textContent=arabic?n.dataset.a:n.dataset.en});view()}
+if($('contact')) document.querySelector('form').onsubmit=async e=>{e.preventDefault();const msg=[...new FormData(e.target).values()].join('\n'),out=document.querySelector('output');try{await navigator.clipboard.writeText(msg);out.textContent=arabic?'تم النسخ':'Inquiry copied'}catch{out.textContent=(arabic?'انسخ النص يدوياً':'Copy manually')+'\n'+msg}}
+
+if ($('story')) initStory()
+try { if (localStorage.getItem('apex-lang')==='ar') $('lang').click() } catch {}
+
+function initStory(){
+ const labels=['Blueprint','Structure','Exterior','Interior']
+ const translations=['المخطط','الهيكل','الواجهة','الداخل']
+ const points=[0,.52,1,1]
+ const buttons=labels.map((name,i)=>{
+   const button=document.createElement('button')
+   button.setAttribute('aria-label',name)
+   button.innerHTML='0'+(i+1)+' <span data-a="'+translations[i]+'">'+name+'</span>'
+   button.onclick=()=>go(i)
+   $('timeline').append(button)
+   return button
+ })
+ const limit=()=>Math.max(1,$('story').offsetHeight-$('hero').offsetHeight)
+ const clamp=n=>Math.min(1,Math.max(0,n))
+ const read=()=>motion.matches?1:clamp(scrollY/limit())
+ let progress=read(),tour=0,enter=false,goal=progress,raf=0,last=0
+ function go(i){
+   enter=i===3
+   scrollTo({top:points[i]*limit(),behavior:motion.matches?'instant':'smooth'})
+   request()
+ }
+ $('scroll').onclick=e=>{
+   if(motion.matches||goal>=.995)return
+   e.preventDefault()
+   go(goal<.45?1:2)
+ }
+ $('enter').onclick=()=>go(enter?2:3)
+ function render(){
+   const p=tour>0?1:progress
+   const finish=smooth((p-.76)/.24)
+   const camera=.525+.475*smooth(tour)
+   drawTower(.158+.267*clamp(p/.79))
+   surface.style.opacity=motion.matches?0:1-finish
+   flight(p<.76?p*.405/.76:p<1?.405+.12*(p-.76)/.24:camera)
+   $('photo').style.opacity=motion.matches?1:.07+.93*finish
+   $('lines').style.opacity=.16*(1-finish)
+   $('draft').style.opacity=.57*(1-finish)
+   $('hero').style.setProperty('--grid',1-finish)
+   $('room').style.opacity=smooth((tour-.85)/.15)*(1-Number(fly.style.opacity||0))
+   $('value').style.opacity=finish*(1-smooth(tour*3))
+   $('hero').classList.toggle('complete',p>.99||motion.matches)
+   $('enter').hidden=motion.matches||p<.99
+   $('enter').dataset.en=enter?'Back to exterior →':'Explore interior →'
+   $('enter').dataset.a=enter?'العودة للواجهة →':'استكشف الداخل →'
+   $('enter').textContent=arabic?$('enter').dataset.a:$('enter').dataset.en
+   const active=tour>.45?3:p<.12?0:p<.79?1:2
+   buttons.forEach((button,i)=>{
+     button.classList.toggle('active',i===active)
+     button.setAttribute('aria-pressed',String(i===active))
+   })
+ }
+ function tick(time){
+   const dt=last?Math.min(50,time-last):16
+   last=time
+   goal=read()
+   if(!tour)progress+=(goal-progress)*(1-Math.exp(-dt/135))
+   if(Math.abs(goal-progress)<.0003||motion.matches)progress=goal
+   const destination=enter&&progress===1&&!motion.matches?1:0
+   tour+=Math.sign(destination-tour)*Math.min(Math.abs(destination-tour),dt/(destination?3900:goal<1?800:2600))
+
+   render()
+   raf=progress!==goal||tour!==destination?requestAnimationFrame(tick):0
+   if(!raf)last=0
+ }
+ function request(){if(!raf)raf=requestAnimationFrame(tick)}
+ addEventListener('scroll',()=>{
+   if(read()<goal-.0001)enter=false
+   request()
+ },{passive:true})
+ addEventListener('resize',request)
+ motion.onchange=request
+ render()
+}

@@ -43,6 +43,21 @@ function drawTower(p){
  stroke([[-180,base,x],[180,base,x]],dim,.45)}
  floor(base,119,'#173551b3',1)
  floor(base,99,null,.5)
+ // Plan partitions, stair treads and perimeter columns remain at the base.
+ const plan=(x,z,u,v,width=.7)=>stroke([[x,base,z],[u,base,v]],blue,width)
+ for(const side of [-1,1]){
+   plan(side*28,-99,side*28,-21,1.1)
+   plan(side*28,2,side*28,66,1.1)
+   plan(side*28,66,side*99,66)
+   plan(side*28,-30,side*99,-30)
+   plan(side*56,-30,side*56,-99)
+   plan(side*28,22,side*76,22)
+   for(let x=-90;x<=90;x+=30)plan(x,side*96,x+5,side*96,2.5)
+ }
+ for(let z=-90;z<-28;z+=6)plan(-17,z,17,z)
+ plan(0,-90,0,-30,1.2)
+ plan(-28,-21,28,-21)
+ plan(-28,46,28,46)
  for(let level=0;level<rise;level++){
  const y=base+level*56,top=y+56*Math.min(1,rise-level),thick=Math.min(6,top-y)
  for(const side of [-1,1]){
