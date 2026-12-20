@@ -2,7 +2,7 @@
 const surface=document.getElementById('model'),ctx=surface.getContext('2d')
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 function drawTower(p){
- const alpha=smooth(p/.14)*(1-smooth((p-.41)/.115))
+ const alpha=1-smooth((p-.42)/.26)
  surface.style.opacity=alpha
  if(!alpha)return
  const w=surface.clientWidth,h=surface.clientHeight,dpr=Math.min(2,devicePixelRatio)
@@ -11,10 +11,18 @@ function drawTower(p){
  ctx.resetTransform();ctx.clearRect(0,0,surface.width,surface.height)
  const scale=Math.max(w/768,h/432)
  ctx.setTransform(scale*dpr,0,0,scale*dpr,(w-768*scale)*(w<=h?.73:.84)*dpr,(h-432*scale)*.5*dpr)
- const orbit=smooth((p-.09)/.34),az=.12+.67*orbit
+ if(w<h){
+   const ease=1-smooth((p-.18)/.22)
+   const factor=1-.49*ease
+   const cx=549.12*scale+(w-768*scale)*.73
+   ctx.setTransform(dpr*scale*factor,0,0,dpr*scale*factor,
+      dpr*(cx+(w*.57-cx)*ease-549.12*scale*factor),
+      dpr*(h*(.5-.245*ease)-216*scale*factor))
+ }
+ const orbit=smooth((p-.18)/.24),az=.12+.67*orbit
  const c=Math.cos(az),s=Math.sin(az),pitch=.68-.8931*orbit
  const sn=Math.sin(pitch),cs=Math.cos(pitch)
- const rise=7*smooth((p-.16)/.265)
+ const rise=7*smooth((p-.18)/.24)
  function project(x,y,z){
  const a=c*x-s*z,b=s*x+c*z
  y+=245.56*(1-orbit)
@@ -25,7 +33,21 @@ function drawTower(p){
  ctx.beginPath()
  points.forEach(([x,y,z],i)=>{const pt=project(x,y,z);if(i)ctx.lineTo(...pt);else ctx.moveTo(...pt)})
  if(fill){ctx.fillStyle=fill;ctx.fill()}
- ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+ if(p<.18){
+   let length=0
+   for(let j=1;j<points.length;j++){
+     const a=project(...points[j-1]),b=project(...points[j])
+     length+=Math.hypot(b[0]-a[0],b[1]-a[1])
+   }
+   ctx.setLineDash([length*(.48+.52*smooth(p/.18)),length+1])
+ }else ctx.setLineDash([])
+ ctx.strokeStyle=color
+ ctx.lineWidth=width*(1+1.15*(1-smooth((p-.18)/.12)))
+ if(p<.18 && width>=1){
+   ctx.shadowBlur=6*dpr
+   ctx.shadowColor='#98dbff'
+ }else ctx.shadowBlur=0
+ ctx.stroke()
  }
  const white='#d7f6ff',blue='#80c4ebaa',dim='#86c7ea57'
  function floor(y,size,fill,width){
@@ -41,7 +63,7 @@ function drawTower(p){
  for(let x=-180;x<=180;x+=30){
  stroke([[x,base,-180],[x,base,180]],dim,.45)
  stroke([[-180,base,x],[180,base,x]],dim,.45)}
- floor(base,119,'#173551b3',1)
+ floor(base,119,'#17355166',1.1)
  floor(base,99,null,.5)
  // Plan partitions, stair treads and perimeter columns remain at the base.
  const plan=(x,z,u,v,width=.7)=>stroke([[x,base,z],[u,base,v]],blue,width)
@@ -85,7 +107,7 @@ fly.width=768;fly.height=432;fly.id='flight';fly.setAttribute('aria-hidden','tru
 surface.before(fly)
 const screen2d=fly.getContext('2d',{alpha:false})
 const cache=new Map()
-let target=0,op=0,scheduled=false,lastDraw=-1,started=false
+let target=0,op=0,scheduled=false,lastDraw=-1
 function fetchFrame(n){
  if(cache.has(n)||n>50||n<0)return
  const img=new Image()
@@ -110,16 +132,25 @@ function queueFrame(){
   if(op===1)document.getElementById("room").style.opacity=0
  })
 }
+// Warm a few frames ahead of the camera, retaining a decoded frame on slow networks.
+let preloadTimer
+function preload(){
+ let n=1
+ preloadTimer=setInterval(()=>{
+   fetchFrame(n++)
+   if(n>50 || motion.matches)clearInterval(preloadTimer)
+ },60)
+}
+addEventListener('pagehide',()=>{clearInterval(preloadTimer);preloadTimer=null})
 function flight(p){
- op=smooth((p-.405)/.12)
- if(!p||motion.matches){fly.style.opacity=0;op=0;return}
- target=Math.min(50,Math.max(0,(p-.525)/.475*50))
- const i=Math.floor(target)
- fetchFrame(i);fetchFrame(i+1)
- if(!started){
-  started=true
-  let n=0
-  const id=setInterval(()=>{fetchFrame(n++);if(n>50)clearInterval(id)},65)
- }
- queueFrame()
+ op=smooth((p-.42)/.26)
+ target=p<.68?0:p<.88?25*(p-.68)/.20:25+25*(p-.88)/.12
+ target=Math.max(0,Math.min(50,target))
+ if(!op)fly.style.opacity=0
+ if(p<.18||motion.matches)return
+ const index=Math.floor(target)
+ fetchFrame(index)
+ fetchFrame(index+1)
+ if(p>.32 && !preloadTimer && !navigator.connection?.saveData)preload()
+ if(op)queueFrame()
 }
