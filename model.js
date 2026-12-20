@@ -103,7 +103,8 @@ function drawTower(p){
 // Render only the two adjacent Cycles frames. Keep the poster until the first
 // requested frame is decoded, including when a visitor jumps down the page.
 const fly=document.createElement('canvas')
-fly.width=768;fly.height=432;fly.id='flight';fly.setAttribute('aria-hidden','true')
+const highRes=!navigator.connection?.saveData && innerWidth>=720
+fly.width=highRes?1440:768;fly.height=highRes?810:432;fly.id='flight';fly.setAttribute('aria-hidden','true')
 surface.before(fly)
 const screen2d=fly.getContext('2d',{alpha:false})
 const cache=new Map()
@@ -113,7 +114,8 @@ function fetchFrame(n){
  const img=new Image()
  cache.set(n,img)
  img.onload=()=>{if(Math.abs(n-target)<=1)queueFrame()}
- img.src='assets/fly/'+String(n).padStart(2,'0')+'.webp'
+ const folder=highRes&&[0,24,50].includes(n)?'hd':'fly'
+ img.src='assets/'+folder+'/'+String(n).padStart(2,'0')+'.webp'
 }
 function queueFrame(){
  if(scheduled)return
@@ -124,8 +126,8 @@ function queueFrame(){
   if(!a?.naturalWidth)return
   const key=b?.naturalWidth?target:i
   if(lastDraw!==key){
-   screen2d.drawImage(a,0,0)
-   if(key>i){screen2d.globalAlpha=key-i;screen2d.drawImage(b,0,0);screen2d.globalAlpha=1}
+   screen2d.drawImage(a,0,0,fly.width,fly.height)
+   if(key>i){screen2d.globalAlpha=key-i;screen2d.drawImage(b,0,0,fly.width,fly.height);screen2d.globalAlpha=1}
    lastDraw=key
   }
   fly.style.opacity=op

@@ -8,9 +8,25 @@ for(let [en,ar,desc,arabic,img] of services){
 if($('services')) document.querySelector('.cards').innerHTML+='<article><img alt="" loading="lazy" src="assets/'+img+'.webp"><h3>'+en+'<small lang="ar">'+ar+'</small></h3><p>'+desc+'</p><p lang="ar">'+arabic+'</p></article>'
 if($('contact')) document.querySelector('select').innerHTML+='<option data-a="'+ar+'">'+en+'</option>'}
 for(let [en,ar] of [['Concept & planning','الفكرة والتخطيط'],['Structural work','تنفيذ الهيكل'],['Finishing','التشطيبات'],['Handover','التسليم']])if($('process')) document.querySelector('ol').innerHTML+='<li>'+en+'<span>'+ar+'</span></li>'
-let arabic=false,interior=false
-function view(){if(!$("projects"))return;$('projects').style.setProperty('--bg','url(assets/'+(interior?'inside':'tower')+'.webp)');$('view').textContent=arabic?(interior?'الواجهة الخارجية':'التصميم الداخلي'):(interior?'View Exterior':'View Interior')}
-if($('view')) $('view').onclick=()=>{interior=!interior;view()}
+let arabic=false
+const studies=[
+ ['00','Exterior','الواجهة'],
+ ['24','Facade detail','تفاصيل الواجهة'],
+ ['50','Interior','الداخل']
+]
+let currentStudy=0
+function view(){
+ if(!$('projects'))return
+ const [frame,en,ar]=studies[currentStudy]
+ $('projects').style.setProperty('--bg','url(assets/hd/'+frame+'.webp)')
+ if($('study-caption')) $('study-caption').textContent='0'+(currentStudy+1)+' / 03  ·  '+(arabic?ar:en)
+ const next=studies[(currentStudy+1)%studies.length]
+ $('view').textContent=arabic?next[2]:'View '+next[1].toLowerCase()
+}
+if($('projects')){
+ $('view').onclick=()=>{currentStudy=(currentStudy+1)%studies.length;view()}
+ view()
+}
 $('lang').onclick=()=>{arabic=!arabic;try{localStorage.setItem("apex-lang",arabic?"ar":"en")}catch{};document.documentElement.lang=arabic?'ar':'en';document.body.dir=arabic?'rtl':'ltr';$('lang').textContent=arabic?'English':'العربية';document.querySelectorAll('[data-a]').forEach(n=>{n.dataset.en??=n.textContent;n.textContent=arabic?n.dataset.a:n.dataset.en});view()}
 if($('contact')){
  const form=document.querySelector('form')
