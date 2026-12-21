@@ -3,22 +3,33 @@ function menu(open){$('links').classList.toggle('open',open);$('menu').setAttrib
 $('menu').onclick=()=>menu(!$('links').classList.contains('open'))
 header.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)})
 onkeydown=e=>{if(e.key==='Escape')menu(false)}
-const services=[['Construction','البناء','Site preparation and structural work to approved plans.','تجهيز الموقع وتنفيذ الهيكل وفق المخططات المعتمدة.','lines'],['Finishing','التشطيبات','Flooring, joinery and lighting coordinated room by room.','تنسيق الأرضيات والنجارة والإضاءة في كل مساحة.','inside'],['Project execution','تنفيذ المشاريع','Trade scheduling, site coordination and quality checks.','جدولة الأعمال والتنسيق الميداني ومتابعة الجودة.','tower']]
-for(let [en,ar,desc,arabic,img] of services){
-if($('services')) document.querySelector('.cards').innerHTML+='<article><img alt="" loading="lazy" src="assets/'+img+'.webp"><h3>'+en+'<small lang="ar">'+ar+'</small></h3><p>'+desc+'</p><p lang="ar">'+arabic+'</p></article>'
-if($('contact')) document.querySelector('select').innerHTML+='<option data-a="'+ar+'">'+en+'</option>'}
+const services=[
+ ['Design & engineering','التصميم والهندسة','Architecture, interiors, landscape and urban design, engineering, technical drawings, 3D visualization and BIM.','التصميم المعماري والداخلي والعمراني وتنسيق المواقع والتصميم الهندسي والمخططات التنفيذية والنمذجة ثلاثية الأبعاد ونمذجة معلومات البناء.'],
+ ['Project management','إدارة المشاريع','Scheduling, budgets, contracts, procurement, site supervision, quality, safety, risk and handover.','التخطيط والجدولة والميزانيات والعقود والمشتريات والإشراف على الموقع وإدارة الجودة والسلامة والمخاطر والتسليم.'],
+ ['Construction','البناء والأعمال الإنشائية','Site preparation, foundations, concrete and steel structures, masonry, insulation and building systems.','تجهيز الموقع والحفر والأساسات والهياكل الخرسانية والمعدنية والمباني والعزل والأنظمة الميكانيكية والكهربائية والصحية.'],
+ ['Fit-out & finishing','التشطيبات والتجهيز الداخلي','Flooring, walls, ceilings, decoration, joinery, glass, metalwork, lighting, fixtures, furniture and external finishes.','الأرضيات والجدران والأسقف والديكور والنجارة والزجاج والمعادن والإضاءة والتجهيزات الصحية والأثاث والتشطيبات الخارجية.']
+]
+services.forEach(([en,ar,desc,translation],i)=>{
+ if($('services')) document.querySelector('.cards').insertAdjacentHTML('beforeend',
+   '<article><img loading="lazy" alt="" src="assets/profile/'+i+'.webp"><h3>'+en+'<small lang="ar">'+ar+'</small></h3><p data-a="'+translation+'">'+desc+'</p></article>')
+ if($('contact')){
+   const option=new Option(en)
+   option.dataset.a=ar
+   document.querySelector('select').add(option)
+ }
+})
 for(let [en,ar] of [['Concept & planning','الفكرة والتخطيط'],['Structural work','تنفيذ الهيكل'],['Finishing','التشطيبات'],['Handover','التسليم']])if($('process')) document.querySelector('ol').innerHTML+='<li>'+en+'<span>'+ar+'</span></li>'
 let arabic=false
 const studies=[
- ['00','Exterior','الواجهة'],
- ['24','Facade detail','تفاصيل الواجهة'],
+ ['00','Site overview','المخطط العام'],
+ ['24','Courtyard','الفناء المشترك'],
  ['50','Interior','الداخل']
 ]
 let currentStudy=0
 function view(){
  if(!$('projects'))return
  const [frame,en,ar]=studies[currentStudy]
- $('projects').style.setProperty('--bg','url(assets/hd/'+frame+'.webp)')
+ $('projects').style.setProperty('--bg','url(assets/compound/'+frame+'.webp)')
  if($('study-caption')) $('study-caption').textContent='0'+(currentStudy+1)+' / 03  ·  '+(arabic?ar:en)
  const next=studies[(currentStudy+1)%studies.length]
  $('view').textContent=arabic?next[2]:'View '+next[1].toLowerCase()
@@ -36,8 +47,26 @@ if($('contact')){
    const body=form.elements.message
    body.setCustomValidity(body.value.trim()?'':arabic?'اكتب تفاصيل المشروع':'Enter project details')
  }
- form.addEventListener('input',check)
- form.onsubmit=async e=>{e.preventDefault();check();if(!form.reportValidity())return;const msg=[...new FormData(e.target).values()].join('\n'),out=document.querySelector('output');try{await navigator.clipboard.writeText(msg);out.textContent=arabic?'تم النسخ':'Inquiry copied'}catch{out.textContent=(arabic?'انسخ النص يدوياً':'Copy manually')+'\n'+msg}}
+ form.addEventListener('input',()=>{check();form.querySelector('output').textContent=''})
+ function inquiry(){
+   return [...new FormData(form).values()].map((v,i)=>
+     form.querySelectorAll('label span')[i].textContent+' — '+v.trim()).join('\n')
+ }
+ const output=form.querySelector('output')
+ form.onsubmit=e=>{
+   e.preventDefault()
+   check()
+   if(!form.reportValidity())return
+   output.textContent=arabic?'إذا لم يفتح تطبيق البريد، انسخ الطلب وأرسله إلى info@apexurban.co':'If your email app does not open, copy the inquiry and email info@apexurban.co.'
+   location.href='mailto:info@apexurban.co?subject='+encodeURIComponent(arabic?'طلب مشروع':'Project inquiry')+'&body='+encodeURIComponent(inquiry())
+ }
+ form.querySelector('.copy').onclick=async()=>{
+   check()
+   if(!form.reportValidity())return
+   const message=inquiry()
+   try{await navigator.clipboard.writeText(message);output.textContent=arabic?'تم نسخ الطلب':'Inquiry copied'}
+   catch{output.textContent=message}
+ }
 
 }
 if ($('story')) initStory()
@@ -68,9 +97,9 @@ function initStory(){
  function render(progress){
    const p=Math.min(1,Math.max(0,progress))
    const finish=smooth((p-.42)/.26)
-   drawTower(p)
+   drawCommunity(p)
    $('photo').style.opacity=finish
-   $('draft').style.opacity=.55*(1-finish)
+   $('draft').style.opacity=.23*(1-finish)
    hero.style.setProperty('--grid',1-finish)
    $('room').style.opacity=lastDraw<0?smooth((p-.88)/.12):0
    $('value').style.opacity=smooth((p-.68)/.04)*(1-smooth((p-.84)/.04))

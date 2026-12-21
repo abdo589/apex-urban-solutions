@@ -1,110 +1,81 @@
-// Perspective projection in the same 768 x 432 frame as the exterior artwork.
+// World coordinates and the first camera match the compound's Blender scene.
 const surface=document.getElementById('model'),ctx=surface.getContext('2d')
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-function drawTower(p){
- const alpha=1-smooth((p-.42)/.26)
- surface.style.opacity=alpha
- if(!alpha)return
+const blocks=[[0,0,4],[-20,0,3],[20,0,3],[-20,-20,4],[20,-20,3],[-20,-40,2],[20,-40,2]]
+function drawCommunity(p){
+ const opacity=1-smooth((p-.42)/.26)
+ surface.style.opacity=opacity
+ if(!opacity)return
  const w=surface.clientWidth,h=surface.clientHeight,dpr=Math.min(2,devicePixelRatio)
  if(surface.width!==Math.round(w*dpr)||surface.height!==Math.round(h*dpr)){
- surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr)}
- ctx.resetTransform();ctx.clearRect(0,0,surface.width,surface.height)
- const scale=Math.max(w/768,h/432)
- ctx.setTransform(scale*dpr,0,0,scale*dpr,(w-768*scale)*(w<=h?.73:.84)*dpr,(h-432*scale)*.5*dpr)
- if(w<h){
-   const ease=1-smooth((p-.18)/.22)
-   const factor=1-.49*ease
-   const cx=549.12*scale+(w-768*scale)*.73
-   ctx.setTransform(dpr*scale*factor,0,0,dpr*scale*factor,
-      dpr*(cx+(w*.57-cx)*ease-549.12*scale*factor),
-      dpr*(h*(.5-.245*ease)-216*scale*factor))
+   surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr)
  }
- const orbit=smooth((p-.18)/.24),az=.12+.67*orbit
- const c=Math.cos(az),s=Math.sin(az),pitch=.68-.8931*orbit
- const sn=Math.sin(pitch),cs=Math.cos(pitch)
- const rise=7*smooth((p-.18)/.24)
- function project(x,y,z){
- const a=c*x-s*z,b=s*x+c*z
- y+=245.56*(1-orbit)
- const k=490.667/(650-177.31*orbit-b*cs-y*sn)
- return [549.12+a*k,216-(y*cs-b*sn)*k]
+ ctx.resetTransform()
+ ctx.clearRect(0,0,surface.width,surface.height)
+ const orbit=smooth((p-.15)/.27),angle=.27+.42*orbit
+ const eye=[93*Math.sin(angle),-93*Math.cos(angle),88-44.42*orbit]
+ const yaw=Math.atan2(eye[0],-17-eye[1])
+ const distance=Math.hypot(eye[0],eye[1]+17)
+ const pitch=Math.atan2(eye[2]-4.2,distance)
+ const scale=Math.max(w/768,h/432),mobile=w<=h
+ const k=mobile?Math.max(w/768,.44*h/432)/scale:1
+ const offset=(w-768*scale)*.84
+ const originX=mobile?(w-768*scale*k)*.70:offset
+ const originY=mobile?h*.30-216*scale*k:(h-432*scale)/2
+ ctx.setTransform(dpr*scale*k,0,0,dpr*scale*k,
+   dpr*originX,dpr*originY)
+ function project([x,y,z]){
+   x-=eye[0];y-=eye[1];z-=eye[2]
+   const forward=-x*Math.sin(yaw)+y*Math.cos(yaw)
+   const focal=(490.667+185*(1-orbit))/(forward*Math.cos(pitch)-z*Math.sin(pitch))
+   return [503.04+focal*(x*Math.cos(yaw)+y*Math.sin(yaw)),216-focal*(forward*Math.sin(pitch)+z*Math.cos(pitch))]
  }
- function stroke(points,color,width,fill){
- ctx.beginPath()
- points.forEach(([x,y,z],i)=>{const pt=project(x,y,z);if(i)ctx.lineTo(...pt);else ctx.moveTo(...pt)})
- if(fill){ctx.fillStyle=fill;ctx.fill()}
- if(p<.18){
-   let length=0
-   for(let j=1;j<points.length;j++){
-     const a=project(...points[j-1]),b=project(...points[j])
-     length+=Math.hypot(b[0]-a[0],b[1]-a[1])
+ function path(points,color='#82bedc',width=.6,fill){
+   ctx.beginPath()
+   points.forEach((pt,i)=>i?ctx.lineTo(...project(pt)):ctx.moveTo(...project(pt)))
+   if(fill){ctx.fillStyle=fill;ctx.fill()}
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+ }
+ function rect(x,y,z,a,b,color,width,fill){
+   path([[x-a,y-b,z],[x+a,y-b,z],[x+a,y+b,z],[x-a,y+b,z],[x-a,y-b,z]],color,width,fill)
+ }
+ const sky='#c7edff',amber='#f7bc73'
+ rect(0,-17,0,36,36,'#799fba',.5)
+ rect(0,-17,0,35,35,'#799fba',.5)
+ rect(0,-20,0,1.15,9,sky,1,'#508fa577')
+ for(const side of [-1,1]){
+   rect(7*side,-20,0,2.5,9.5,'#9fce8a',.9)
+   for(let i=0;i<9;i++){
+     const x=10*side,y=-10-4*i
+     path(Array.from({length:21},(_,n)=>[x+1.35*Math.cos(n*Math.PI/10),y+1.35*Math.sin(n*Math.PI/10),0]),'#b5d796',.85)
    }
-   ctx.setLineDash([length*(.48+.52*smooth(p/.18)),length+1])
- }else ctx.setLineDash([])
- ctx.strokeStyle=color
- ctx.lineWidth=width*(1+1.15*(1-smooth((p-.18)/.12)))
- if(p<.18 && width>=1){
-   ctx.shadowBlur=6*dpr
-   ctx.shadowColor='#98dbff'
- }else ctx.shadowBlur=0
- ctx.stroke()
  }
- const white='#d7f6ff',blue='#80c4ebaa',dim='#86c7ea57'
- function floor(y,size,fill,width){
- const pts=[]
- for(let i=0;i<4;i++){
- const corner=i*Math.PI/2
- for(let j=0;j<=10;j++){
- const t=corner+j*Math.PI/20
- pts.push([Math.sign(Math.cos(corner+.7))*(size-18)+18*Math.cos(t),y,Math.sign(Math.sin(corner+.7))*(size-18)+18*Math.sin(t)])}}
- stroke([...pts,pts[0]],white,width,fill)
- }
- const base=-245.56
- for(let x=-180;x<=180;x+=30){
- stroke([[x,base,-180],[x,base,180]],dim,.45)
- stroke([[-180,base,x],[180,base,x]],dim,.45)}
- floor(base,119,'#17355166',1.1)
- floor(base,99,null,.5)
- // Plan partitions, stair treads and perimeter columns remain at the base.
- const plan=(x,z,u,v,width=.7)=>stroke([[x,base,z],[u,base,v]],blue,width)
- for(const side of [-1,1]){
-   plan(side*28,-99,side*28,-21,1.1)
-   plan(side*28,2,side*28,66,1.1)
-   plan(side*28,66,side*99,66)
-   plan(side*28,-30,side*99,-30)
-   plan(side*56,-30,side*56,-99)
-   plan(side*28,22,side*76,22)
-   for(let x=-90;x<=90;x+=30)plan(x,side*96,x+5,side*96,2.5)
- }
- for(let z=-90;z<-28;z+=6)plan(-17,z,17,z)
- plan(0,-90,0,-30,1.2)
- plan(-28,-21,28,-21)
- plan(-28,46,28,46)
- for(let level=0;level<rise;level++){
- const y=base+level*56,top=y+56*Math.min(1,rise-level),thick=Math.min(6,top-y)
- for(const side of [-1,1]){
- for(let x=-96;x<=96;x+=16){
- const structural=x%48===0
- for(const axis of [0,1]){
- const v=height=>axis?[x,height,side*96]:[side*96,height,x]
- stroke([v(y),v(top)],structural?white:blue,structural?.88:.34)
- if(structural)stroke([v(y),v(top)],blue,2.1)
- }}
- }
- floor(top-thick,119,null,.55)
- floor(top,119,'rgba(26,59,86,.55)',.9)
- if(level<7){
- const rail=Math.min(13,top-y)
- floor(y+rail,116,null,.32)
- }
+ for(const [x,y,count] of blocks){
+   ctx.setLineDash(p<.18?[24+80*smooth(p/.18),12*(1-smooth(p/.18))]:[])
+   rect(x,y,0,8.4,8.4,sky,1.3,'#153450c9')
+   rect(x,y,0,7,7,sky,.9)
+   for(const side of [-1,1]){
+     rect(x+side*4,y,0,2.95,6.94,'#8ecae3',.7)
+     for(let i=-5;i<=5;i+=2.5)path([[x+side,y+i,0],[x+side*6.9,y+i,0]])
+   }
+   ctx.setLineDash([])
+   const floors=count*smooth((p-.18)/.24)
+   for(let j=0;j<floors;j++){
+     const z=4*j,top=4*Math.min(floors,j+1)
+     for(let i=-5;i<=5;i++){
+       const a=i*1.38
+       path([[x+a,y-7,z],[x+a,y-7,top]],sky,.44)
+       path([[x+7,y+a,z],[x+7,y+a,top]],sky,.44)
+     }
+     rect(x,y,Math.max(z,top-.45),8.4,8.4,amber,.65)
+     rect(x,y,top,8.4,8.4,sky,1,'#183b55aa')
+     if(j===count-1)rect(x,y,top+.8,4,3,sky,.7)
+   }
  }
 }
-
-// Render only the two adjacent Cycles frames. Keep the poster until the first
-// requested frame is decoded, including when a visitor jumps down the page.
 const fly=document.createElement('canvas')
-const highRes=!navigator.connection?.saveData && innerWidth>=720
-fly.width=highRes?1440:768;fly.height=highRes?810:432;fly.id='flight';fly.setAttribute('aria-hidden','true')
+
+fly.width=768;fly.height=432;fly.id='flight';fly.setAttribute('aria-hidden','true')
 surface.before(fly)
 const screen2d=fly.getContext('2d',{alpha:false})
 const cache=new Map()
@@ -114,7 +85,7 @@ function fetchFrame(n){
  const img=new Image()
  cache.set(n,img)
  img.onload=()=>{if(Math.abs(n-target)<=1)queueFrame()}
- const folder=highRes&&[0,24,50].includes(n)?'hd':'fly'
+ const folder='community'
  img.src='assets/'+folder+'/'+String(n).padStart(2,'0')+'.webp'
 }
 function queueFrame(){
