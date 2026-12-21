@@ -1,23 +1,29 @@
 # APEX Urban Solutions
 
-Serve this folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step. Publish the HTML, JS and CSS files with vendor, assets/community, assets/compound and assets/profile. Use relative paths to support GitHub Pages.
+Run `python3 -m http.server 8000` in this directory and visit http://localhost:8000. The site is static. No package installation or build is needed. The GitHub Pages deployment uses the main branch and relative links.
 
-## Company profile
+## Site files
 
-The company name, logo, illustrations, contact information and business scope come from APEX Urban Solutions Company Profile (13 pages). The website summarizes the bilingual content. The printable profile is profile.html. The six sectors include hospitality as a business sector. The featured development is an illustrative residential compound and is not represented as a completed client project.
+Ship the eight HTML documents, style.css, app.js, model.js, vendor, assets/mark.svg, assets/fonts, assets/profile, assets/editorial, assets/community and assets/sequence. The remaining images in the repository are from earlier versions. The downloadable archive excludes them. If the site moves, update canonical and social URLs in the page heads.
 
-The contact form validates locally. Open email starts a draft to info@apexurban.co in the visitor's mail app. The visitor must send it. A copy option and direct telephone and email links remain available. No form data is submitted to a server.
+- The supplied company profile is the source for branding, contact information, service scope, company values and sectors. The site uses the source logo and urban illustrations. Higher-resolution editorial images are AI illustrations based on the profile. They do not establish portfolio credits.
+- The residential project is a concept study. Open Projects to compare the site, courtyard and interior. Use the expand control for full-screen viewing. Swipe or use arrow keys in that view. Escape closes it.
+- Open email prepares a draft for info@apexurban.co. The visitor must send it. The copy control and direct phone and email links are available separately. No form data goes to a web server. The language preference is saved in local storage.
+- Local fonts are Manrope and IBM Plex Sans Arabic. License text is under assets/fonts. The GSAP and ScrollTrigger distribution files retain their notices.
 
-## Cinematic sequence
+## Motion assets
 
-The concept has seven residential buildings facing shared paths, landscaping and a water feature. The first camera and block coordinates in model.js match the Blender model delivered separately as APEX-Compound.blend. Render frames 0 through 50 to replace the 768 × 432 WebP sequence. The project gallery uses three 1440 × 810 views. GSAP ScrollTrigger controls the pinned canvas with native scroll and reversible scrubbing. The plan draws from 0–18%, buildings rise from 18–42%, materials appear from 42–68%, the camera moves from 68–88% and enters a home from 88–100%. Reduced motion displays a static view.
+APEX-Compound-HQ.blend is the editable Blender source supplied separately. It contains the camera and scene for frames 0–50. The site uses optimized WebP files, with two sets named 00.webp through 50.webp.
+
+| Directory | Resolution | Purpose |
+| --- | --- | --- |
+| assets/sequence | 1280 × 720, with 00, 24 and 50 at 1920 × 1080 | Higher-resolution scroll animation and gallery |
+| assets/community | 768 × 432 | Smaller screens, constrained connections and fallback |
+
+The viewer stores compressed images and decodes a moving window around the requested position. The first camera matches the seven buildings drawn in model.js. If you change their dimensions or location, update the plan too. The Render menu in Blender can be used to produce higher-sample stills for print.
+
+GSAP ScrollTrigger maps scrolling to the plan (0–18%), the structure (18–42%), materials (42–68%), camera movement (68–88%) and entry (88–100%). The reduced-motion setting skips pinning and shows a static exterior.
 
 ## Local verification
 
-Chromium checks with a local server, without throttling. Sample measurements for the new scene, before final styling adjustments. Recheck on production devices.
-
-| Viewport | LCP | CLS |
-| --- | --- | --- |
-| 375 × 812 | 944 ms | 0.0134 |
-| 768 × 1024 | 832 ms | 0.0153 |
-| 1440 × 900 | 1032 ms | 0.0105 |
+Automated Chromium checks cover six viewport sizes, English and Arabic navigation, gallery controls, process details and form validation. A focused axe-core check of the desktop home page found no violations for the WCAG 2 A, AA and WCAG 2.1 A, AA rules run. This is not a full accessibility audit. Use physical phones and field measurements to confirm performance after deployment.
